@@ -1,0 +1,27 @@
+# Ambiente virtuale Python
+.venv/
+venv/
+env/
+
+# File Python temporanei
+__pycache__/
+*.py[cod]
+*$py.class
+
+# IDE
+.idea/
+.vscode/
+
+# File di configurazione locali
+.env
+.env.*
+
+# Test e strumenti
+.pytest_cache/
+.coverage
+htmlcov/
+.ruff_cache/
+
+# File di sistema
+.DS_Store
+Thumbs.db
