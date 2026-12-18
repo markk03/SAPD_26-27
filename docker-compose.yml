@@ -22,7 +22,7 @@ services:
       MOCKSERVER_INITIALIZATION_JSON_PATH: /mockserver/expectations.json
       MOCKSERVER_WATCH_INITIALIZATION_JSON: "true"
     volumes:
-      - ./mock-llm:/config:ro
+      - ./mockserver:/mockserver:ro
     networks: [internal]
 
   gateway:
