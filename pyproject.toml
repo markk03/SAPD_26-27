@@ -1,0 +1,72 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "doganarail"
+version = "0.1.0"
+description = "DoganaRail - sistema di guardrail modulare per applicazioni LLM"
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [
+    { name = "Francesca Cicala", id  = "606039" },
+    { name = "Marika Ferrara", id = "606040" },
+]
+dependencies = [
+    "fastapi==0.168.3",           # gateway e dashboard
+    "uvicorn[standard]==0.58.0",  # server ASGI
+    "pydantic==2.14.4",           # schemi di richiesta, risposta, verdetto ed evento
+    "pyyaml==6.0.5",              # set di regole
+    "redis==8.2.1",               # event bus publish/subscribe
+    "httpx==0.29.0",              # client HTTP verso il LLM (MockServer)
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.2.0",
+    "ruff==0.17.8",
+    "import-linter==2.18",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"doganarail.infrastructure.dashboard" = ["static/*"]
+
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q"
+
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "N"]
+ignore = ["N802", "N803", "N815"]
+
+
+[tool.importlinter]
+root_packages = ["doganarail"]
+
+[[tool.importlinter.contracts]]
+name = "Livelli: main > api > detectors > infrastructure > core"
+type = "layers"
+layers = [
+    "doganarail.main",
+    "doganarail.api",
+    "doganarail.detectors",
+    "doganarail.infrastructure",
+    "doganarail.core",
+]
+
+[[tool.importlinter.contracts]]
+name = "L'API dipende solo dal core (la composizione avviene in main)"
+type = "forbidden"
+source_modules = ["doganarail.api"]
+forbidden_modules = ["doganarail.detectors", "doganarail.infrastructure"]
