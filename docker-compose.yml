@@ -1,0 +1,63 @@
+# Avvio:  docker compose up --build
+
+x-python-service: &python-service
+  build: .
+  image: doganarail:latest
+  restart: unless-stopped
+
+services:
+  redis:
+    image: redis:8.12.2-alpine
+    networks: [internal]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mock-llm:
+    image: mockserver/mockserver:9.4.1
+    restart: unless-stopped
+    environment:
+      MOCKSERVER_INITIALIZATION_JSON_PATH: /config/expectations.json
+      MOCKSERVER_WATCH_INITIALIZATION_JSON: "true"
+    volumes:
+      - ./mock-llm:/config:ro
+    networks: [internal]
+
+  gateway:
+    <<: *python-service
+    command: ["uvicorn", "doganarail.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      RULES_FILE: /app/config/rules.yaml
+      LLM_BASE_URL: http://mock-llm:1080
+      REDIS_URL: redis://redis:6379/0
+      EVENTS_CHANNEL: doganarail.events
+    volumes:
+      - ./config:/app/config:ro
+    ports:
+      - "8000:8000"
+    networks: [internal, edge]
+    depends_on:
+      redis:
+        condition: service_healthy
+      mock-llm:
+        condition: service_started
+
+  dashboard:
+    <<: *python-service
+    command: ["uvicorn", "doganarail.infrastructure.dashboard.app:app", "--host", "0.0.0.0", "--port", "8080"]
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      EVENTS_CHANNEL: doganarail.events
+    ports:
+      - "8080:8080"
+    networks: [internal, edge]
+    depends_on:
+      redis:
+        condition: service_healthy
+
+networks:
+  internal:
+    internal: true
+  edge: {}
