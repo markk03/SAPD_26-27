@@ -9,8 +9,8 @@ description = "DoganaRail - sistema di guardrail modulare per applicazioni LLM"
 readme = "README.md"
 requires-python = ">=3.11"
 authors = [
-    { name = "Francesca Cicala", id  = "606039" },
-    { name = "Marika Ferrara", id = "606040" },
+    { name = "Francesca Cicala (606039)" },
+    { name = "Marika Ferrara (606040)" },
 ]
 dependencies = [
     "fastapi==0.168.3",           # gateway e dashboard
