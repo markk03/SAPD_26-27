@@ -1,4 +1,4 @@
-# Avvio:  docker compose up --build
+ # Avvio:  docker compose up --build
 
 x-python-service: &python-service
   build: .
@@ -19,7 +19,7 @@ services:
     image: mockserver/mockserver:9.4.1
     restart: unless-stopped
     environment:
-      MOCKSERVER_INITIALIZATION_JSON_PATH: /config/expectations.json
+      MOCKSERVER_INITIALIZATION_JSON_PATH: /mockserver/expectations.json
       MOCKSERVER_WATCH_INITIALIZATION_JSON: "true"
     volumes:
       - ./mock-llm:/config:ro
