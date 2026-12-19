@@ -39,7 +39,7 @@ class EventForwarder(EventObserver):
     """Osservatore concreto: inoltra ogni evento sul bus, da cui la dashboard lo riceve."""
 
     def __init__(self, bus: EventBus) -> None:
-        self._bus = bus  
+        self._bus = bus
 
     def notify(self, event: DecisionEvent) -> None:
         self._bus.publish(event)
