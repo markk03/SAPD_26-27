@@ -1,5 +1,6 @@
-"""Decoratori dei detector: aggiungono a qualunque Detector il controllo del tempo e la gestione degli errori,
-senza modificare i detector, che restano dedicati al solo rilevamento.
+"""Decoratori dei detector: aggiungono a qualunque Detector
+il controllo del tempo e la gestione degli errori senza modificare i detector,
+che restano dedicati al solo rilevamento.
 Il TimeoutDecorator trasforma un'analisi troppo lenta in un errore;
 l'ErrorHandlingDecorator intercetta qualunque errore, compreso quello del timeout,
 e lo converte in verdetto tramite la FailurePolicy."""
