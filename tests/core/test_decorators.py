@@ -11,7 +11,9 @@ from doganarail.core.decorators import (
     TimeoutDecorator,
 )
 from doganarail.core.detector import Detector
+from doganarail.core.engine import DecisionEngine
 from doganarail.core.failure import AllowPolicy, BlockPolicy
+from doganarail.core.llm_client import LLMClient
 from doganarail.core.models import Action, RequestContext, Verdict
 from doganarail.core.pipeline import PipelineOrchestrator
 
@@ -41,6 +43,15 @@ class SlowDetector(Detector):
     def analyze(self, text: str, context: RequestContext) -> Verdict:
         self.release.wait(timeout=2)
         return Verdict(detector="slow", action="allow")
+
+
+class NoLLMClient(LLMClient):
+    def send(self, prompt: str) -> str:
+        return "risposta"
+
+
+def pipeline_with(input_detectors: list[Detector], output_detectors: list[Detector]):
+    return PipelineOrchestrator(input_detectors, output_detectors, DecisionEngine(), NoLLMClient())
 
 
 def test_abstract_decorator_cannot_be_instantiated():
@@ -129,12 +140,13 @@ def test_composed_decorators_turn_an_exception_into_a_verdict():
 
 def test_pipeline_keeps_working_when_a_detector_fails():
     after = OkDetector()
-    pipeline = PipelineOrchestrator(
+    pipeline = pipeline_with(
         [
             protected(OkDetector(), BlockPolicy("ok")),
             protected(BrokenDetector(), BlockPolicy("broken")),
             protected(after, BlockPolicy("after")),
-        ]
+        ],
+        [OkDetector()],
     )
     verdicts = pipeline.run("ciao", CONTEXT)
     assert [v.action for v in verdicts] == [Action.ALLOW, Action.BLOCK]
@@ -145,12 +157,22 @@ def test_pipeline_keeps_working_when_a_detector_fails():
 def test_output_pipeline_with_allow_policy_continues_after_a_failure():
     after = OkDetector()
     output_context = CONTEXT.model_copy(update={"phase": "output"})
-    pipeline = PipelineOrchestrator(
+    pipeline = pipeline_with(
+        [OkDetector()],
         [
             protected(BrokenDetector(), AllowPolicy("broken")),
             protected(after, AllowPolicy("after")),
-        ]
+        ],
     )
     verdicts = pipeline.run("risposta", output_context)
     assert [v.action for v in verdicts] == [Action.FLAG, Action.ALLOW]
     assert len(after.received) == 1
+
+
+def test_failure_in_input_refuses_the_request_with_an_error_event():
+    decision = pipeline_with(
+        [protected(BrokenDetector(), BlockPolicy("broken"))], [OkDetector()]
+    ).process("ciao", CONTEXT)
+    assert decision.action is Action.BLOCK
+    assert decision.event.phase == "input"
+    assert decision.event.error == "broken: ValueError"
