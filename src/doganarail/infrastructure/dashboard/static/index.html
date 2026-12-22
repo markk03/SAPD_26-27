@@ -3,9 +3,192 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>DoganaRail – dashboard</title>
+  <title>DoganaRail – dashboard degli eventi</title>
+  <style>
+    :root {
+      --bg: #f6f7f9; --card: #fff; --text: #1d2330; --muted: #6b7280; --line: #e5e7eb;
+      --allow: #2f855a; --flag: #b7791f; --redact: #6b46c1; --block: #c53030;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+           background: var(--bg); color: var(--text); }
+    header { display: flex; align-items: center; justify-content: space-between;
+             padding: 16px 24px; background: var(--card); border-bottom: 1px solid var(--line); }
+    h1 { margin: 0; font-size: 20px; }
+    h1 small { color: var(--muted); font-weight: 400; font-size: 14px; margin-left: 8px; }
+    #status { font-size: 13px; padding: 4px 10px; border-radius: 999px; background: #fde8e8; color: var(--block); }
+    #status.online { background: #e6f4ea; color: var(--allow); }
+    main { padding: 20px 24px; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .stat { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+    .stat .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+    .stat .value { font-size: 24px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .stat.block .value { color: var(--block); } .stat.redact .value { color: var(--redact); }
+    .stat.flag .value { color: var(--flag); } .stat.allow .value { color: var(--allow); }
+    .toolbar { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; color: var(--muted); }
+    select { font: inherit; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line); }
+    table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line);
+            border-radius: 10px; overflow: hidden; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { background: #f0f2f5; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+    td.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+    td.text { max-width: 420px; white-space: pre-wrap; word-break: break-word; }
+    td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; color: #fff; }
+    .badge.allow { background: var(--allow); } .badge.flag { background: var(--flag); }
+    .badge.redact { background: var(--redact); } .badge.block { background: var(--block); }
+    .error { color: var(--block); font-weight: 600; }
+    .muted { color: var(--muted); }
+    tr.new { animation: highlight 1.5s ease-out; }
+    @keyframes highlight { from { background: #fff7d6; } to { background: transparent; } }
+  </style>
 </head>
 <body>
-  <h1>DoganaRail - dashboard degli eventi</h1>
+  <header>
+    <h1>DoganaRail <small>dashboard degli eventi</small></h1>
+    <span id="status">non collegata</span>
+  </header>
+
+  <main>
+    <section class="stats">
+      <div class="stat"><div class="label">Eventi</div><div class="value" id="count-total">0</div></div>
+      <div class="stat block"><div class="label">Bloccati</div><div class="value" id="count-block">0</div></div>
+      <div class="stat redact"><div class="label">Oscurati</div><div class="value" id="count-redact">0</div></div>
+      <div class="stat flag"><div class="label">Segnalati</div><div class="value" id="count-flag">0</div></div>
+      <div class="stat allow"><div class="label">Consentiti</div><div class="value" id="count-allow">0</div></div>
+      <div class="stat"><div class="label">Con errore</div><div class="value" id="count-error">0</div></div>
+      <div class="stat"><div class="label">Ritardo max (S5)</div><div class="value" id="max-delay">–</div></div>
+    </section>
+
+    <div class="toolbar">
+      <label>Mostra
+        <select id="filter">
+          <option value="all">tutti gli eventi</option>
+          <option value="block">solo bloccati</option>
+          <option value="redact">solo oscurati</option>
+          <option value="flag">solo segnalati</option>
+          <option value="allow">solo consentiti</option>
+          <option value="error">solo con errore</option>
+        </select>
+      </label>
+      <span>Ritardo = tempo tra la decisione del gateway e la comparsa in questa pagina.</span>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Ora</th><th>Richiesta</th><th>Fase</th><th>Azione</th><th>Regola</th>
+          <th>Severità</th><th>Errore</th><th>Estratto (oscurato)</th><th>Ritardo</th>
+        </tr>
+      </thead>
+      <tbody id="events"></tbody>
+    </table>
+  </main>
+
+  <script>
+    // SICUREZZA: tutto il contenuto degli eventi viene inserito con textContent, mai come
+    // HTML. L'estratto di una risposta bloccata può contenere proprio il codice pericoloso
+    // (es. <script>): se fosse inserito come HTML verrebbe eseguito nel browser
+    // dell'analista, e la dashboard diventerebbe vulnerabile all'attacco che il gateway blocca.
+    const MAX_ROWS = 200;
+    const ACTIONS = ["allow", "flag", "redact", "block"];
+    const counts = { total: 0, allow: 0, flag: 0, redact: 0, block: 0, error: 0 };
+    let maxDelay = null;
+
+    const tbody = document.getElementById("events");
+    const filter = document.getElementById("filter");
+    const statusBadge = document.getElementById("status");
+
+    function cell(row, text, className) {
+      const td = document.createElement("td");
+      td.textContent = text ?? "–";
+      if (className) td.className = className;
+      row.appendChild(td);
+      return td;
+    }
+
+    function matchesFilter(row) {
+      const value = filter.value;
+      if (value === "all") return true;
+      if (value === "error") return row.dataset.error === "1";
+      return row.dataset.action === value;
+    }
+
+    function addEvent(event, live) {
+      const action = ACTIONS.includes(event.action) ? event.action : "allow";
+      const decidedAt = new Date(event.timestamp);
+      const row = document.createElement("tr");
+      row.dataset.action = action;
+      row.dataset.error = event.error ? "1" : "0";
+
+      cell(row, decidedAt.toLocaleTimeString("it-IT"), "mono");
+      cell(row, String(event.request_id).slice(0, 8), "mono").title = event.request_id;
+      cell(row, event.phase);
+      const actionCell = cell(row, "");
+      const badge = document.createElement("span");
+      badge.className = "badge " + action;
+      badge.textContent = action;
+      actionCell.appendChild(badge);
+      cell(row, event.rule, "mono");
+      cell(row, event.severity);
+      cell(row, event.error, event.error ? "error" : "muted");
+      cell(row, event.redacted_txt, "text");
+
+      if (live) {
+        const delay = Date.now() - decidedAt.getTime();
+        cell(row, delay + " ms", "num");
+        maxDelay = maxDelay === null ? delay : Math.max(maxDelay, delay);
+        document.getElementById("max-delay").textContent = maxDelay + " ms";
+        row.className = "new";
+      } else {
+        cell(row, "storico", "num muted");
+      }
+
+      row.hidden = !matchesFilter(row);
+      tbody.prepend(row);
+      while (tbody.rows.length > MAX_ROWS) tbody.deleteRow(-1);
+
+      counts.total += 1;
+      counts[action] += 1;
+      if (event.error) counts.error += 1;
+      for (const key of Object.keys(counts)) {
+        document.getElementById("count-" + key).textContent = counts[key];
+      }
+    }
+
+    function reset() {
+      // A ogni nuova connessione il servizio rimanda la storia recente: si riparte da zero.
+      tbody.replaceChildren();
+      for (const key of Object.keys(counts)) {
+        counts[key] = 0;
+        document.getElementById("count-" + key).textContent = 0;
+      }
+    }
+
+    filter.addEventListener("change", () => {
+      for (const row of tbody.rows) row.hidden = !matchesFilter(row);
+    });
+
+    function connect() {
+      const scheme = location.protocol === "https:" ? "wss://" : "ws://";
+      const socket = new WebSocket(scheme + location.host + "/ws");
+      socket.onopen = () => {
+        reset();
+        statusBadge.textContent = "collegata";
+        statusBadge.classList.add("online");
+      };
+      socket.onmessage = (message) => {
+        const data = JSON.parse(message.data);
+        addEvent(data.event, data.kind === "live");
+      };
+      socket.onclose = () => {
+        statusBadge.textContent = "non collegata, nuovo tentativo…";
+        statusBadge.classList.remove("online");
+        setTimeout(connect, 2000);
+      };
+    }
+
+    connect();
+  </script>
 </body>
 </html>
