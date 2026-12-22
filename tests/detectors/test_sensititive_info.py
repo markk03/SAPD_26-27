@@ -61,7 +61,7 @@ def test_each_kind_of_sensitive_data_is_found(text, rule, data):
 
 def test_spans_are_filled_also_when_only_flagging():
     verdict = make("flag").analyze("Scrivi a a@b.it", INPUT)
-    assert verdict.spans == [(11, 17)]
+    assert verdict.spans == [(9, 15)]
 
 
 def test_two_sensitive_data_are_both_in_the_spans():
