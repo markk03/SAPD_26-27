@@ -7,7 +7,7 @@ from collections.abc import Callable
 
 from doganarail.core.detector import Detector
 from doganarail.core.models import Action, RequestContext, Verdict
-from doganarail.detectors.common import Rule, most_severe
+from doganarail.detectors.common import Rule, choose
 
 DETECTOR_NAME = "sensitive_info"
 
@@ -60,10 +60,10 @@ class SensitiveInfoDetector(Detector):
 
         if not matched:
             return Verdict(detector=DETECTOR_NAME, action=Action.ALLOW)
-        chosen = most_severe(matched)
+        action, chosen = choose(matched, self._action)
         return Verdict(
             detector=DETECTOR_NAME,
-            action=self._action,
+            action=action,
             rule=chosen.id,
             severity=chosen.severity,
             spans=sorted(spans),

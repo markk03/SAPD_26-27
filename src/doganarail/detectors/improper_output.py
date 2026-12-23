@@ -5,7 +5,7 @@ la riceve: codice JavaScript, comandi shell distruttivi, istruzioni SQL distrutt
 
 from doganarail.core.detector import Detector
 from doganarail.core.models import Action, RequestContext, Verdict
-from doganarail.detectors.common import Rule, most_severe, normalize
+from doganarail.detectors.common import Rule, choose, normalize
 
 DETECTOR_NAME = "improper_output"
 
@@ -13,7 +13,7 @@ DETECTOR_NAME = "improper_output"
 class ImproperOutputDetector(Detector):
     def __init__(self, rules: list[Rule], action: Action | str = Action.BLOCK) -> None:
         action = Action(action)
-        if action is Action.REDACT:
+        if Action.REDACT in {action, *(rule.action for rule in rules)}:
             raise ValueError(
                 "improper_output non può usare 'redact': lavora sul testo normalizzato e "
                 "non conosce le posizioni da oscurare. Usare 'block' (o 'flag')."
@@ -26,10 +26,10 @@ class ImproperOutputDetector(Detector):
         matched = [rule for rule in self._rules if rule.pattern.search(normalized)]
         if not matched:
             return Verdict(detector=DETECTOR_NAME, action=Action.ALLOW)
-        chosen = most_severe(matched)
+        action, chosen = choose(matched, self._action)
         return Verdict(
             detector=DETECTOR_NAME,
-            action=self._action,
+            action=action,
             rule=chosen.id,
             severity=chosen.severity,
         )
