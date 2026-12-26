@@ -1,4 +1,5 @@
-"""DetectorFactory e le quattro factory concrete. Ogni factory riceve la configurazione di un singolo controllo,
+"""DetectorFactory e le quattro factory concrete.
+Ogni factory riceve la configurazione di un singolo controllo,
 letta dal file YAML, e costruisce il proprio detector con regole, soglie e azioni indicate.
 """
 
