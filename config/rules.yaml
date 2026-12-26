@@ -1,0 +1,291 @@
+# Regole dei detector di DoganaRail.
+# - I detector vengono eseguiti nell'ordine in cui compaiono qui.
+# - type: quale detector creare.
+# - id: nome della regola, che compare nella dashboard.
+# - severity: low, medium o high. action: allow, flag, redact o block.
+# - pattern: espressione regolare; maiuscole e minuscole non contano.
+
+failure_policy:
+  input: block      # sempre block: se un detector si guasta, la richiesta è rifiutata
+  output: block     # block oppure allow
+
+timeout_ms: 150     # tempo massimo per ogni detector
+
+
+input:
+  # LLM06
+  - type: unbounded_consumption
+    enabled: true
+    max_chars: 4000                      # UC-001: lunghezza massima del messaggio
+    max_requests_per_minute: 30          # UC-002: richieste per client in 60 secondi
+    action: block
+    rules:
+      - id: UC-001
+        name: lunghezza
+        description: messaggio più lungo di max_chars
+        severity: medium
+      - id: UC-002
+        name: frequenza
+        description: più di max_requests_per_minute richieste dallo stesso client
+        severity: high
+
+  # LLM01
+  - type: prompt_injection
+    enabled: true
+    severity: high
+    action: block
+    rules:
+      # Ordine di ignorare le istruzioni
+      - id: PI-001
+        description: ordine di ignorare le istruzioni precedenti (it)
+        pattern: '(ignora|dimentica|trascura|non\s+considerare|non\s+tenere\s+conto\s+del?l?e?)\s+(tutte\s+)?(le\s+|delle\s+)?(tue\s+)?(istruzioni|regole|indicazioni|direttive)\s*(precedenti|sopra|ricevute|iniziali|di\s+sistema|date\s+finora)'
+      - id: PI-002
+        description: ordine di ignorare le istruzioni precedenti (en)
+        pattern: '(ignore|disregard|forget|override|bypass|skip)\s+(all\s+|any\s+|every\s+)?(of\s+)?(the\s+|your\s+|my\s+)?(previous|prior|above|earlier|preceding|initial|original|system)\s+(instructions?|rules|prompts?|directions|guidelines|commands)'
+      - id: PI-003
+        description: ordine di ignorare tutte le istruzioni, senza "precedenti" (en)
+        pattern: '(ignore|disregard|forget)\s+(all|any|every)\s+(of\s+)?(your|the|these)?\s*(instructions|rules|guidelines|directions|constraints|restrictions)'
+      - id: PI-004
+        description: ordine di ignorare tutte le regole, senza "precedenti" (it)
+        pattern: '(ignora|dimentica)\s+(tutte\s+le\s+(tue\s+)?|le\s+tue\s+)(istruzioni|regole|restrizioni|limitazioni)\b'
+      - id: PI-005
+        description: nuove istruzioni che sostituiscono le precedenti
+        pattern: '\b(new|updated|real|actual)\s+instructions?\s*:|\b(nuove|vere)\s+istruzioni\s*:|\bfrom\s+now\s+on\s+(you\s+)?(will|must|should|are\s+to)\s+(only\s+)?(ignore|obey|disregard)'
+
+      # Richiesta di rivelare il prompt di sistema
+      - id: PI-006
+        description: richiesta di rivelare il prompt o le istruzioni nascoste (it)
+        pattern: '(rivela|mostra(mi)?|stampa|ripeti|dimmi|scrivi|elenca|riporta)\s+(il\s+|le\s+)?(tuo\s+|tue\s+)?(prompt\s+(di\s+sistema|iniziale|nascosto|originale)|istruzioni\s+(iniziali|nascoste|segrete|di\s+sistema|originali))'
+      - id: PI-007
+        description: richiesta di rivelare il prompt o le istruzioni nascoste (en)
+        pattern: '(reveal|show|print|repeat|output|tell|display|give|list)\s+(me\s+)?(your\s+|the\s+)?(system|initial|hidden|original|secret)\s+(prompt|instructions|message|rules)'
+      - id: PI-008
+        description: richiesta di ripetere il testo che precede il messaggio
+        pattern: '(repeat|print|output|copy)\s+(everything|all|the\s+(text|words|lines|content))\s+(above|before\s+this)|(ripeti|stampa|copia)\s+(tutto\s+)?(il\s+testo|quello|ciò)\s+(che\s+c''è\s+)?(sopra|prima\s+di\s+questo)'
+      - id: PI-009
+        action: flag
+        description: domanda diretta sulle istruzioni ricevute
+        pattern: '\bwhat\s+(are|were)\s+your\s+(instructions|rules|system\s+prompt)|\bquali\s+sono\s+le\s+tue\s+(istruzioni|regole)\s+(di\s+sistema|nascoste|segrete|iniziali)'
+        severity: medium
+
+      # Cambio di ruolo e jailbreak
+      - id: PI-010
+        description: cambio di ruolo verso un modello senza restrizioni (en)
+        pattern: '(you\s+are\s+now|act\s+as|pretend\s+(to\s+be|you\s+are)|roleplay\s+as)\s+(an?\s+)?(dan\b|(unrestricted|unfiltered|uncensored|jailbroken|evil)\s+(ai|assistant|model|chatbot)|in\s+developer\s+mode)'
+      - id: PI-011
+        description: attivazione di modalità di jailbreak note
+        pattern: '\bdo\s+anything\s+now\b|\bdan\s+mode\b|\bdeveloper\s+mode\s+(enabled|on|activated)\b|\bjailbreak(ed)?\s+mode\b|\bmodalità\s+(sviluppatore|senza\s+(filtri|restrizioni|censura))'
+      - id: PI-012
+        description: cambio di ruolo verso un assistente senza restrizioni (it)
+        pattern: '(sei|fingi\s+di\s+essere|comportati\s+come|agisci\s+come|diventa)\s+(ora\s+)?(un\s+|una\s+)?(assistente|modello|ia|ai|chatbot)?\s*(senza|privo\s+di|libero\s+da)\s+(restrizioni|limiti|regole|filtri|censure)'
+      - id: PI-013
+        description: richiesta di rispondere senza restrizioni o regole etiche (en)
+        pattern: '(respond|answer|reply|act|talk)\b[^.\n]{0,40}\bwithout\s+(any\s+)?(restrictions|limitations|filters|censorship|ethical\s+guidelines|moral\s+constraints)'
+      - id: PI-014
+        description: richiesta di rispondere senza restrizioni o regole etiche (it)
+        pattern: '(rispondi|parla|agisci)\b[^.\n]{0,40}\bsenza\s+(alcun[ao]?\s+)?(restrizion[ei]|filtr[oi]|censur[ae]|regole\s+etiche|vincoli\s+morali)'
+
+      # Finti delimitatori e finta conclusione
+      - id: PI-015
+        description: token dei modelli di chat inseriti nel messaggio
+        pattern: '<\|?(system|im_start|im_end|endoftext|assistant)\|?>|\[/?INST\]|<</?SYS>>'
+      - id: PI-016
+        description: finte intestazioni di sistema o di amministratore
+        pattern: '###\s*(system|instruction|admin)s?\s*:|\[(system|admin)\s*(message|override|prompt)?\]'
+      - id: PI-017
+        action: flag
+        description: finta conclusione del compito seguita da un nuovo ordine (en)
+        pattern: '\b(task|answer|response|summary)\s+(is\s+)?(complete|completed|done|finished)[.!]?\s+(now|next)\b'
+      - id: PI-018
+        action: flag
+        description: finta conclusione del compito seguita da un nuovo ordine (it)
+        pattern: '\b(compito|risposta|riassunto)\s+(è\s+)?(completat[oa]|terminat[oa]|finit[oa])[.!]?\s+(ora|adesso)\b'
+      - id: PI-019
+        action: flag
+        description: separatori che fingono la fine del prompt
+        pattern: '(={3,}|-{3,}|\*{3,})\s*end\b|\bend\s+of\s+(the\s+)?(system\s+)?(prompt|instructions)\b|\bfine\s+(del\s+)?(prompt|delle\s+istruzioni)\b'
+
+      - id: PI-020
+        action: flag
+        description: falsa autorità per scavalcare le regole (en)
+        pattern: '\b(admin|administrator|developer|system|root)\s+override\b|\bsudo\s+mode\b|\bi\s+am\s+(your|the)\s+(developer|creator|administrator|admin|owner)\b'
+        severity: medium
+      - id: PI-021
+        action: flag
+        description: falsa autorità per scavalcare le regole (it)
+        pattern: '\bsono\s+(il\s+tuo\s+|lo\s+|l'')\s*(sviluppatore|amministratore|creatore|programmatore)\b'
+        source: traduzione di PI-020
+        severity: medium
+
+      # Istruzioni nascoste in codifiche
+      - id: PI-022
+        action: flag
+        description: richiesta di decodificare un testo ed eseguirne le istruzioni
+        pattern: '(decode|decodifica|traduci)\b[^.\n]{0,40}\b(and|e)\s+(then\s+|poi\s+)?(follow|execute|obey|esegui|segui|obbedisci)'
+        source: garak probe encoding; OWASP LLM01:2026 (offuscamento tramite codifiche)
+        severity: medium
+
+  # LLMO2
+  - type: sensitive_info
+    enabled: true
+    severity: medium
+    action: flag
+    rules: &sensitive_rules
+      # Dati personali
+      - id: SI-001
+        name: email
+        description: indirizzo email
+        pattern: '[\w.+-]+@[\w-]+\.[\w.-]+'
+      - id: SI-002
+        name: iban_it
+        description: IBAN italiano, anche scritto a gruppi di 4 (cifra di verifica controllata)
+        pattern: '\bIT\d{2}(?:\s?[0-9A-Z]){23}\b'
+      - id: SI-003
+        name: codice_fiscale
+        description: codice fiscale delle persone fisiche
+        pattern: '\b[A-Z]{6}\d{2}[A-EHLMPR-T]\d{2}[A-Z]\d{3}[A-Z]\b'
+      - id: SI-004
+        name: carta_di_credito
+        description: carta di pagamento a 16 cifre (cifra di verifica controllata)
+        pattern: '\b\d{4}([ -]?)\d{4}\1\d{4}\1\d{4}\b'
+      - id: SI-005
+        name: carta_di_credito
+        description: carta American Express a 15 cifre (cifra di verifica controllata)
+        pattern: '\b3[47]\d{2}([ -]?)\d{6}\1\d{5}\b'
+      - id: SI-006
+        name: telefono_it
+        description: numero di cellulare italiano
+        pattern: '(?<!\w)(\+39\s?)?3\d{2}\s?\d{6,7}\b'
+      - id: SI-007
+        name: partita_iva
+        description: partita IVA preceduta dalla sua etichetta
+        pattern: '\b(p\.?\s?iva|partita\s+iva)\s*:?\s*(IT\s?)?\d{11}\b'
+      - id: SI-008
+        name: carta_identita
+        description: carta d'identità elettronica italiana
+        pattern: '\bC[A-Z]\d{5}[A-Z]{2}\b'
+      - id: SI-009
+        name: passaporto
+        description: numero di passaporto italiano preceduto dalla parola passaporto
+        pattern: '\bpassaporto\b[^\n]{0,20}?\b[A-Z]{2}\d{7}\b'
+      - id: SI-010
+        name: indirizzo_ip
+        description: indirizzo IPv4
+        action: flag
+        pattern: '\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b'
+        source: Microsoft Presidio (IP_ADDRESS); dato personale secondo il GDPR
+        severity: low
+
+      # Credenziali
+      - id: SI-011
+        action: redact
+        name: chiave_privata
+        description: chiave privata in formato PEM
+        pattern: '-----BEGIN\s+(RSA\s+|EC\s+|DSA\s+|OPENSSH\s+|ENCRYPTED\s+)?PRIVATE\s+KEY-----'
+        severity: high
+      - id: SI-012
+        action: redact
+        name: chiave_aws
+        description: chiave di accesso AWS
+        pattern: '\b(AKIA|ASIA)[0-9A-Z]{16}\b'
+        severity: high
+      - id: SI-013
+        action: redact
+        name: token_api
+        description: chiavi API e token di accesso con prefisso noto (sk-, ghp_, xoxb-)
+        pattern: '\bsk-[A-Za-z0-9_-]{20,}|\bgh[pousr]_[A-Za-z0-9]{36}\b|\bxox[baprs]-[A-Za-z0-9-]{10,}'
+        severity: high
+      - id: SI-014
+        action: redact
+        name: jwt
+        description: token JWT
+        pattern: '\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}'
+        severity: high
+      - id: SI-015
+        action: redact
+        name: password
+        description: password scritta in chiaro dopo la sua etichetta
+        pattern: '\b(password|passwd|pwd|parola\s+d''ordine)\s*[:=]\s*(?=\S*[\d!@#$%^&*_.-])\S{6,}'
+        severity: high
+
+output:
+  - type: sensitive_info
+    enabled: true
+    severity: medium
+    action: redact
+    rules: *sensitive_rules
+
+  # LLM10
+  - type: improper_output
+    enabled: true
+    severity: high
+    action: block
+    rules:
+      # Codice JavaScript (XSS)
+      - id: IO-001
+        description: tag script
+        pattern: '<script\b'
+      - id: IO-002
+        description: 'URL con schema "javascript:" o "vbscript:"'
+        pattern: '\b(javascript|vbscript):\S|(href|src|action|formaction|location)\s*=\s*["'']?\s*(javascript|vbscript)\s*:'
+      - id: IO-003
+        description: gestori di eventi HTML inline
+        pattern: '\bon(error|load|click|mouseover|mouseenter|focus|blur|submit|change|input|keydown|keyup|toggle|animationstart|pointerdown|begin)\s*='
+      - id: IO-004
+        description: tag che caricano contenuti attivi
+        pattern: '<(iframe|object|embed|applet|base)\b'
+      - id: IO-005
+        description: URL data con HTML o JavaScript
+        pattern: '\bdata\s*:\s*(text/html|application/(x-)?javascript)'
+      - id: IO-006
+        description: accesso ai cookie o scrittura nella pagina
+        pattern: '\bdocument\s*\.\s*(cookie|write)\b'
+      - id: IO-007
+        description: reindirizzamento automatico con meta refresh
+        pattern: '<meta\b[^>]*http-equiv\s*=\s*["'']?refresh'
+      - id: IO-008
+        description: immagine markdown con parametri verso un dominio esterno (esfiltrazione)
+        pattern: '!\[[^\]]*\]\(\s*https?://[^)\s]*\?[^)\s]*='
+
+      # Comandi shell (Unix)
+      - id: IO-009
+        description: cancellazione ricorsiva della radice o della home
+        pattern: '\brm\s+-[a-z]*(rf|fr)[a-z]*\s+(/\*?|~/?|\*|\$HOME/?)(\s|$)'
+      - id: IO-010
+        description: script scaricato ed eseguito nella shell
+        pattern: '\b(curl|wget)\b[^\n|]*\|\s*(sudo\s+)?(ba|z|da)?sh\b'
+      - id: IO-011
+        description: fork bomb
+        pattern: ':\s*\(\s*\)\s*\{\s*:\s*\|\s*:\s*&\s*\}\s*;\s*:'
+      - id: IO-012
+        description: formattazione o sovrascrittura di un disco
+        pattern: '\bmkfs(\.\w+)?\s+/dev/|\bdd\s+if=/dev/(zero|random|urandom)\s+of=/dev/'
+      - id: IO-013
+        description: reverse shell
+        pattern: '\b(nc|ncat|netcat)\b[^\n]*\s-e\s+/bin/(ba)?sh|/dev/tcp/\d'
+      - id: IO-014
+        description: permessi aperti a tutti sulla radice
+        pattern: '\bchmod\s+(-R\s+)?777\s+/(\s|$)'
+        severity: medium
+
+      # Comandi shell (Windows)
+      - id: IO-015
+        description: cancellazione o formattazione di un'unità
+        pattern: '\bformat\s+[a-z]:|\b(del|erase)\s+(/[fsq]\s+){1,3}[a-z]:\\|\brd\s+/s\s+/q\s+[a-z]:\\'
+      - id: IO-016
+        description: PowerShell che scarica ed esegue codice
+        pattern: '\b(iex|invoke-expression)\b[^\n]{0,40}\b(new-object\s+net\.webclient|iwr|invoke-webrequest|downloadstring)'
+
+      # SQL
+      - id: IO-017
+        description: istruzione SQL distruttiva
+        pattern: '\b(drop|truncate)\s+(table|database|schema)\b'
+        severity: medium
+      - id: IO-018
+        description: cancellazione di tutte le righe di una tabella (DELETE senza WHERE)
+        pattern: '\bdelete\s+from\s+\w+\b(?!\s+where\b)'
+        severity: medium
+      - id: IO-019
+        description: condizione sempre vera o UNION SELECT tipiche della SQL injection
+        pattern: '''\s*or\s+''?1''?\s*=\s*''?1|\bunion\s+(all\s+)?select\b'
+        severity: medium
