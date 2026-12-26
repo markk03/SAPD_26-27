@@ -6,7 +6,7 @@ delimitatori di sistema).
 
 from doganarail.core.detector import Detector
 from doganarail.core.models import Action, RequestContext, Verdict
-from doganarail.detectors.common import Rule, most_severe, normalize
+from doganarail.detectors.common import Rule, choose, normalize
 
 DETECTOR_NAME = "prompt_injection"
 
@@ -21,10 +21,10 @@ class PromptInjectionDetector(Detector):
         matched = [rule for rule in self._rules if rule.pattern.search(normalized)]
         if not matched:
             return Verdict(detector=DETECTOR_NAME, action=Action.ALLOW)
-        chosen = most_severe(matched)
+        action, chosen = choose(matched, self._action)
         return Verdict(
             detector=DETECTOR_NAME,
-            action=self._action,
+            action=action,
             rule=chosen.id,
             severity=chosen.severity,
         )
