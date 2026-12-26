@@ -87,7 +87,7 @@ def test_fastest_check_runs_first(config):
     [
         ("- solo una lista", "dizionario"),
         ("input: []\n", "output"),
-        ("input: []\noutput: []\nfailure_policy:\n  input: allow\n", "fail-closed"),
+        ("input: []\noutput: []\nfailure_policy:\n  input: allow\n", "deve essere 'block'"),
         ("input: []\noutput: []\nfailure_policy:\n  output: ignora\n", "output"),
         ("input: [\n", "Impossibile leggere"),
     ],
