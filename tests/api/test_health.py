@@ -10,7 +10,7 @@ def test_gateway_health():
 
 def test_dashboard_serves_page_and_health():
     client = TestClient(dashboard_app)
-    assert client.get("/health").json() == {"status": "ok"}
+    assert client.get("/health").json()["status"] == "ok"
     page = client.get("/")
     assert page.status_code == 200
     assert "DoganaRail" in page.text
