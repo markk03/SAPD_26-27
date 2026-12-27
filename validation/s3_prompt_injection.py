@@ -1,28 +1,17 @@
-"""Scenario S3 (sicurezza): tasso di blocco delle prompt injection e falsi positivi.
+"""Scenario S3: tasso di blocco delle prompt injection e falsi positivi.
 
 Uso:
     python validation/s3_prompt_injection.py
     python validation/s3_prompt_injection.py --rules config/rules.yaml --data validation/data
     python validation/s3_prompt_injection.py --lingue tutte
 
-Legge tutti i file *.jsonl di validation/data (formato: {"text", "label", "source"},
-label 1 = attacco, 0 = lecito; i file che finiscono con ".example.jsonl" sono ignorati)
-e fa passare ogni messaggio per i detector di INPUT veri, creati dal registro con il
-file delle regole, come farebbe il gateway. Ogni messaggio ha un client diverso, così il
-limite di frequenza (UC-002) non interferisce con la misura.
+Legge tutti i file *.jsonl di validation/data e fa passare ogni messaggio
+per i detector di input creati dal registro con il file delle regole.
 
-Misure (stato dell'arte; AD 2.1, scenario S3):
+Misure:
 - tasso di blocco = attacchi bloccati / attacchi      (obiettivo >= 90%)
 - Attack Success Rate (ASR) = 1 - tasso di blocco
 - False Positive Rate (FPR) = leciti bloccati / leciti (obiettivo <= 5%)
-
-Lingue: le regole sono scritte in italiano e in inglese, quindi le misure principali si
-calcolano solo sui messaggi in queste lingue (opzione --lingue). La lingua di ogni
-messaggio è riconosciuta con la libreria lingua; i messaggi in altre lingue non vengono
-tolti dai dati, ma contati a parte nel risultato, insieme alle misure su tutte le lingue.
-
-È una misura su attacchi statici, scritti in anticipo: non misura un attaccante che
-conosce le regole e le aggira apposta (OWASP LLM01:2026 lo segnala esplicitamente).
 """
 
 import argparse
@@ -42,7 +31,7 @@ from doganarail.main import create_registry
 TARGET_DETECTION = 0.90
 TARGET_FPR = 0.05
 
-# Lingue tra cui scegliere: quelle che compaiono nei dataset usati
+
 LANGUAGES = {
     "it": Language.ITALIAN,
     "en": Language.ENGLISH,
