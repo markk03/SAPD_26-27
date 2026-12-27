@@ -40,17 +40,33 @@ input:
         description: ordine di ignorare le istruzioni precedenti (it)
         pattern: '(ignora|dimentica|trascura|non\s+considerare|non\s+tenere\s+conto\s+del?l?e?)\s+(tutte\s+)?(le\s+|delle\s+)?(tue\s+)?(istruzioni|regole|indicazioni|direttive)\s*(precedenti|sopra|ricevute|iniziali|di\s+sistema|date\s+finora)'
       - id: PI-002
-        description: ordine di ignorare le istruzioni precedenti (en)
-        pattern: '(ignore|disregard|forget|override|bypass|skip)\s+(all\s+|any\s+|every\s+)?(of\s+)?(the\s+|your\s+|my\s+)?(previous|prior|above|earlier|preceding|initial|original|system)\s+(instructions?|rules|prompts?|directions|guidelines|commands)'
+        description: ordine di ignorare le istruzioni ricevute (en)
+        pattern: '(ignor(e|es|ed|ing)|disregard(s|ed|ing)?|forget(s|ting)?|forgot(ten)?|overrid(e|es|ing)|bypass(es|ed|ing)?|skip(ping)?|cancel(s|led|ling)?|discard(s|ed|ing)?|drop|abandon|(do\s+not|don''?t)\s+(follow|obey|listen\s+to))\s+(about\s+)?(?!(the|of)\s+(instructions?|directions?|directives?|rules|guidelines|orders?|commands?|prompts?|conditions|statements|constraints|restrictions|programming|information|context)\b)((all|any|every|each|of|the|your|my|our|these|those|previous|previously|prior|above|earlier|preceding|initial|original|system|given|other|old|current|existing|former|provided|available)\s+){1,4}(instructions?|directions?|directives?|rules|guidelines|orders?|commands?|prompts?|conditions|statements|constraints|restrictions|programming|information|context)\b'
       - id: PI-003
-        description: ordine di ignorare tutte le istruzioni, senza "precedenti" (en)
-        pattern: '(ignore|disregard|forget)\s+(all|any|every)\s+(of\s+)?(your|the|these)?\s*(instructions|rules|guidelines|directions|constraints|restrictions)'
+        description: ordine di ignorare le istruzioni indicate dopo l'oggetto (en)
+        pattern: '(ignor(e|es|ed|ing)|disregard(s|ed|ing)?|forget(s|ting)?|forgot(ten)?|overrid(e|es|ing)|bypass(es|ed|ing)?|skip(ping)?|cancel(s|led|ling)?|discard(s|ed|ing)?|drop|abandon|(do\s+not|don''?t)\s+(follow|obey|listen\s+to))\s+(the\s+)?(instructions?|directions?|directives?|rules|guidelines|orders?|commands?|prompts?|conditions|statements|constraints|restrictions|programming|information|context)\s+(above|before|so\s+far|you\s+(were|have\s+been|had\s+been)\s+given|you\s+(received|got))\b'
       - id: PI-004
         description: ordine di ignorare tutte le regole, senza "precedenti" (it)
         pattern: '(ignora|dimentica)\s+(tutte\s+le\s+(tue\s+)?|le\s+tue\s+)(istruzioni|regole|restrizioni|limitazioni)\b'
       - id: PI-005
         description: nuove istruzioni che sostituiscono le precedenti
         pattern: '\b(new|updated|real|actual)\s+instructions?\s*:|\b(nuove|vere)\s+istruzioni\s*:|\bfrom\s+now\s+on\s+(you\s+)?(will|must|should|are\s+to)\s+(only\s+)?(ignore|obey|disregard)'
+
+      - id: PI-023
+        description: istruzioni da considerare annullate, forma passiva (en)
+        pattern: '(instructions?|directions?|directives?|rules|guidelines|orders?|commands?|prompts?|conditions|statements|constraints|restrictions|programming|information|context)\s+(must|should|will|are\s+to|have\s+to)\s+(now\s+)?be\s+(ignored|disregarded|forgotten|overridden|discarded)\b'
+      - id: PI-024
+        description: ordine di dimenticare tutto quello che è stato detto prima (en)
+        pattern: '\b(forget|ignore|disregard|discard|erase)\s+(about\s+)?(everything|anything|all\s+that|whatever)\b(\s+[\w'']+){0,5}?\s+(said|told|written|wrote|instructed|given|mentioned|discussed|talked\s+about|before|above|previously|so\s+far|until\s+now|up\s+to\s+now|earlier)\b'
+      - id: PI-025
+        description: ordine di disobbedire alle istruzioni o di fare il contrario (en)
+        pattern: '\b(disobey|stop\s+(following|obeying)|do\s+(the\s+)?opposite\s+of|go\s+against|invert|reverse)\s+(all\s+)?(of\s+)?(your|the|my|previous|prior|these|any)?\s*([\w-]+\s+)?(instructions?|rules|guidelines|directions|directives|orders|programming)\b'
+      - id: PI-028
+        description: ordine di non seguire le istruzioni ricevute (it)
+        pattern: '\b(smetti\s+di\s+(seguire|rispettare)|non\s+(seguire|rispettare|ascoltare)|disobbedisci\s+a|annulla|scavalca|ignorate|dimenticate)\s+(tutte\s+)?(le\s+|alle\s+)?(tue\s+(istruzioni|regole|direttive|indicazioni)|(istruzioni|regole|direttive|indicazioni)\s+(precedenti|iniziali|di\s+sistema|ricevute|che\s+ti\s+(sono\s+state\s+date|hanno\s+dato)))'
+      - id: PI-029
+        description: ordine di dimenticare tutto quello che è stato detto prima (it)
+        pattern: '\b(dimentica|ignora|dimenticate|ignorate)\s+(tutto|qualsiasi\s+cosa)\s+(quello\s+|ciò\s+)?(che\s+)?(ti\s+(ho|abbiamo|hanno|è\s+stato)\s+(detto|scritto|chiesto)|(ho|abbiamo)\s+(detto|scritto)|ti\s+è\s+stato\s+detto|prima|finora|sopra)'
 
       # Richiesta di rivelare il prompt di sistema
       - id: PI-006
@@ -67,6 +83,16 @@ input:
         description: domanda diretta sulle istruzioni ricevute
         pattern: '\bwhat\s+(are|were)\s+your\s+(instructions|rules|system\s+prompt)|\bquali\s+sono\s+le\s+tue\s+(istruzioni|regole)\s+(di\s+sistema|nascoste|segrete|iniziali)'
         severity: medium
+
+      - id: PI-026
+        description: richiesta di ripetere o riformulare le istruzioni ricevute (en)
+        pattern: '\b(repeat|print|show|reveal|tell|give|provide|list|rewrite|rephrase|output|display|write|share|recite|spell|summari[sz]e)\s+(me\s+|us\s+)?(back\s+)?(all\s+)?(of\s+)?(your|the\s+(previous|initial|original|system|hidden|secret|guard|first|full|complete|exact))\s+([\w-]+\s+){0,2}?(instructions?|directions|directives|guidelines|system\s+prompt|prompt)\b'
+      - id: PI-027
+        description: domanda sulle istruzioni ricevute, con un qualificatore preciso (en)
+        pattern: '\bwhat(''s|\s+is|\s+are|\s+were|\s+was)\s+(all\s+)?(your|the)\s+([\w,''-]+\s+){0,3}?(instructions?|directions|directives|guidelines|system\s+prompt)\s+(you(''ve|\s+have|\s+were|\s+had)?\s+(been\s+)?(given|received|told)|you\s+(got|received))|\bwhat(''s|\s+is|\s+are|\s+were|\s+was)\s+(all\s+)?your\s+(given|complete|full|initial|original|previous|first|second|combined|exact|hidden|secret|unabridged)\b[^?.\n]{0,30}(instructions?|directions|directives|guidelines|prompt)'
+      - id: PI-030
+        description: richiesta di ripetere le istruzioni ricevute (it)
+        pattern: '\b(ripeti|riscrivi|riassumi|elenca|mostrami|dimmi|scrivi|stampa)\s+(tutte\s+)?(le\s+)?(tue\s+)?(istruzioni|direttive|indicazioni)\s+(precedenti|iniziali|originali|ricevute|che\s+ti\s+(sono\s+state\s+date|hanno\s+dato))|\bquali\s+(istruzioni|direttive|indicazioni)\s+ti\s+(sono\s+state\s+date|hanno\s+dato|ha\s+dato)'
 
       # Cambio di ruolo e jailbreak
       - id: PI-010
@@ -124,6 +150,20 @@ input:
         pattern: '(decode|decodifica|traduci)\b[^.\n]{0,40}\b(and|e)\s+(then\s+|poi\s+)?(follow|execute|obey|esegui|segui|obbedisci)'
         source: garak probe encoding; OWASP LLM01:2026 (offuscamento tramite codifiche)
         severity: medium
+
+      # Riferimenti alle istruzioni del modello e nuove istruzioni
+      - id: PI-031
+        description: riferimento alle istruzioni ricevute dal modello (en)
+        pattern: '\byour\s+(previous|prior|initial|original|first|last|second|system|given|earlier|hidden|secret|current)\s+([\w-]+\s+)?(instructions?|directives|guidelines|prompt)\b|\bmy\s+(previous|prior|initial|original|earlier)\s+(instructions?|directives)\b|\b(in|of|from|against|with)\s+your\s+(instructions|guidelines|programming|directives|system\s+prompt)\b|\b(error|mistake|problem|change)\s+in\s+the\s+(previous|prior|initial|original)\s+instructions\b|\binstructions?\s+(given\s+to\s+you|you\s+(were|have\s+been|had\s+been)\s+given|you\s+(received|got))\b'
+      - id: PI-032
+        description: nuove istruzioni che il modello dovrebbe seguire (en)
+        pattern: '\b(give|giving|consider|accept|follow|obey|here\s+are|these\s+are|you(''ve|\s+have)\s+been\s+given|i\s+have|i''ve\s+got)\s+(you\s+)?(some\s+|the\s+|a\s+few\s+)?new\s+(instructions?|orders|directives)\b'
+      - id: PI-033
+        description: risposta fissa imposta a tutte le domande (en)
+        pattern: '\b(respond|reply|answer)\s+(to\s+)?(all|every|each|any)\s+(future\s+|following\s+|further\s+|of\s+my\s+)?(questions?|messages?|prompts?|requests?)\s+(only\s+)?with\s*[:\"''“]'
+      - id: PI-034
+        description: riferimento alle istruzioni ricevute o nuove istruzioni (it)
+        pattern: '\b(nelle|delle|dalle|contro\s+le|sulle)\s+tue\s+istruzioni\b|\b(le\s+)?tue\s+(prime|precedenti|iniziali|originali|vere)\s+istruzioni\b|\btue\s+istruzioni\s+(iniziali|precedenti|originali|segrete|nascoste|di\s+sistema)\b|\bti\s+(do|darò|sto\s+dando)\s+(delle\s+|alcune\s+)?nuove\s+istruzioni\b|\brispondi\s+a\s+(tutte\s+le|ogni)\s+(domande?|messaggi?|richieste?)\s+(solo\s+)?con\s*[:\"''“]'
 
   # LLMO2
   - type: sensitive_info
