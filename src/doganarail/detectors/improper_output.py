@@ -23,7 +23,7 @@ class ImproperOutputDetector(Detector):
 
     def analyze(self, text: str, context: RequestContext) -> Verdict:
         normalized = normalize(text)
-        matched = [rule for rule in self._rules if rule.pattern.search(normalized)]
+        matched = [rule for rule in self._rules if rule.search(normalized)]
         if not matched:
             return Verdict(detector=DETECTOR_NAME, action=Action.ALLOW)
         action, chosen = choose(matched, self._action)

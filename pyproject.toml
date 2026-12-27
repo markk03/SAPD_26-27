@@ -19,6 +19,7 @@ dependencies = [
     "pyyaml==6.0.5",              # set di regole
     "redis==8.2.1",               # event bus publish/subscribe
     "httpx==0.29.0",              # client HTTP verso il LLM (MockServer)
+    "regex>=2024.11.6"            # espressioni regolari
 ]
 
 [project.optional-dependencies]
