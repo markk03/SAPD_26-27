@@ -53,7 +53,7 @@ class SensitiveInfoDetector(Detector):
         spans: list[tuple[int, int]] = []
         for rule in self._rules:
             is_valid = VALIDATORS.get(rule.name or "", lambda _: True)
-            found = [m.span() for m in rule.pattern.finditer(text) if is_valid(m.group())]
+            found = [m.span() for m in rule.finditer(text) if is_valid(m.group())]
             if found:
                 matched.append(rule)
                 spans.extend(found)

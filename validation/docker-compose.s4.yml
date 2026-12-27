@@ -1,0 +1,11 @@
+# Il gateway usa il set di regole con la regola guasta.
+#
+#   docker compose -f docker-compose.yml -f validation/docker-compose.validation.yml \
+#                  -f validation/docker-compose.s4.yml up --build
+
+services:
+  gateway:
+    environment:
+      RULES_FILE: /app/validation/rules_fault.yaml
+    volumes:
+      - ./validation:/app/validation:ro
