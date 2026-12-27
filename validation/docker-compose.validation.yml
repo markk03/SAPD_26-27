@@ -1,0 +1,15 @@
+# Espone sul computer locale le porte di MockServer e di Redis.
+# docker compose -f docker-compose.yml -f validation/docker-compose.validation.yml up --build
+
+services:
+  mock-llm:
+    ports:
+      - "127.0.0.1:1080:1080"
+    networks: [internal, edge]
+    environment:
+      MOCKSERVER_LOG_LEVEL: WARN
+
+  redis:
+    ports:
+      - "127.0.0.1:6379:6379"
+    networks: [internal, edge]
