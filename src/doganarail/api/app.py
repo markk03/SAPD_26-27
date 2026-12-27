@@ -1,6 +1,7 @@
-"""Interfaccia d'ingresso del gateway.
-Legge la richiesta, crea il RequestContext, chiama PipelineOrchestrator.process
-e trasforma la Decision in una risposta HTTP."""
+"""Interfaccia d'ingresso del gateway. Legge la richiesta,
+crea il RequestContext, chiama PipelineOrchestrator.process
+e trasforma la Decision in una risposta HTTP.
+"""
 
 import hashlib
 import uuid
@@ -14,12 +15,14 @@ from doganarail.api.schemas import (
     chat_completion_response,
     error_response,
 )
+from doganarail.api.timing import add_overhead_header
 from doganarail.core.models import RequestContext
 from doganarail.core.pipeline import LLMUnavailableError, PipelineOrchestrator
 
 
 def client_id_from(request: Request) -> str:
-    """Identificativo del client"""
+    """Identificativo del client, usato da LLM06 per contare le richieste."""
+
     scheme, _, key = request.headers.get("authorization", "").partition(" ")
     key = key.strip()
     if scheme.lower() == "bearer" and key:
@@ -32,6 +35,7 @@ def client_id_from(request: Request) -> str:
 def create_app(orchestrator: PipelineOrchestrator | None = None) -> FastAPI:
     app = FastAPI(title="DoganaRail gateway", version=__version__)
     app.state.orchestrator = orchestrator
+    add_overhead_header(app)
 
     @app.get("/health")
     async def health() -> dict[str, str]:

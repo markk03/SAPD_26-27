@@ -1,4 +1,5 @@
-"""Punto di composizione del gateway. Qui si collegano:
+"""Punto di composizione del gateway (avviato con: uvicorn doganarail.main:app).
+È l'unico modulo che conosce le classi concrete di tutti i livelli. Qui si collegano:
 - il DetectorRegistry con le quattro factory, che legge il file delle regole;
 - l'adapter verso il modello (HTTPLLMClient) e quello verso Redis (RedisEventBus);
 - il DecisionEngine con l'EventForwarder come osservatore;
@@ -12,6 +13,7 @@ from fastapi import FastAPI
 from redis import Redis
 
 from doganarail.api.app import create_app
+from doganarail.api.timing import TimedLLMClient
 from doganarail.core.engine import DecisionEngine
 from doganarail.core.observer import EventForwarder
 from doganarail.core.pipeline import PipelineOrchestrator
@@ -53,7 +55,9 @@ def create_gateway() -> FastAPI:
         inputDetectors=registry.build(rules_file, "input"),
         outputDetectors=registry.build(rules_file, "output"),
         engine=engine,
-        llmClient=HTTPLLMClient(llm_base_url, api=MockLLMApi(llm_base_url, llm_timeout_s)),
+        llmClient=TimedLLMClient(
+            HTTPLLMClient(llm_base_url, api=MockLLMApi(llm_base_url, llm_timeout_s))
+        ),
     )
     return create_app(orchestrator)
 
