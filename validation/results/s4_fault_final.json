@@ -1,0 +1,20 @@
+{
+  "run_at": "2026-12-29T18:00:14+00:00",
+  "stato_http": 200,
+  "azione": "block",
+  "fase": "input",
+  "tempo_di_risposta_s": 0.08524888800093322,
+  "gateway_in_funzione": true,
+  "richiesta_successiva": "allow",
+  "evento_di_errore": {
+    "request_id": "ea49e1dc821f41779ee662346cd55019",
+    "rule": null,
+    "severity": null,
+    "action": "block",
+    "redacted_txt": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa!",
+    "phase": "input",
+    "timestamp": "2026-12-29T18:00:12.940683Z",
+    "error": "prompt_injection: timeout"
+  },
+  "ritardo_evento_s": 0.00503
+}
